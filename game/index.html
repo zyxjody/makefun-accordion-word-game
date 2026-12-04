@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Accordion — the breathing word game</title>
+  <meta name="description" content="Accordion: answers grow 4 to 7 letters, then shrink back. Each word starts where the last one ended, and every breath bans a letter.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+  <div class="page">
+    <header class="masthead">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+        <div>
+          <h1>ACCORDION</h1>
+          <p class="tagline">the breathing word game</p>
+        </div>
+      </div>
+      <p class="pitch">Answers grow <strong>4 → 7</strong> letters, then shrink back.
+        Each starts where the last one ended. Every breath <strong>bans a letter</strong>.</p>
+      <button id="sound-btn" class="chip-btn" type="button" aria-pressed="true">Sound on</button>
+    </header>
+
+    <main>
+      <!-- Start / how to play -->
+      <section id="screen-start" class="screen">
+        <div class="example-card">
+          <p class="example-label">One breath looks like this</p>
+          <div class="example-chain" aria-label="Example chain: cat, tuna, angle, engine, emerald, dazzle, eagle, edge, elm">
+            <span class="pill seed">CAT</span><span class="arrow">→</span>
+            <span class="pill">TUNA<small>4</small></span><span class="arrow">→</span>
+            <span class="pill">ANGLE<small>5</small></span><span class="arrow">→</span>
+            <span class="pill">ENGINE<small>6</small></span><span class="arrow">→</span>
+            <span class="pill peak">EMERALD<small>7</small></span><span class="arrow">→</span>
+            <span class="pill">DAZZLE<small>6</small></span><span class="arrow">→</span>
+            <span class="pill">EAGLE<small>5</small></span><span class="arrow">→</span>
+            <span class="pill">EDGE<small>4</small></span><span class="arrow">→</span>
+            <span class="pill">ELM<small>3</small></span>
+          </div>
+          <p class="example-note">Lengths breathe <strong>4 · 5 · 6 · 7 · 6 · 5 · 4 · 3</strong>.
+            Three breaths finish a run. This breath bans <span class="ban-badge">O</span> —
+            notice no answer above contains it.</p>
+        </div>
+
+        <div class="rules-grid">
+          <div class="rule-card">
+            <h2>1 · Follow the clue</h2>
+            <p>Each prompt is a definition. Type the word it wants and press Enter.
+              The prompt always shows the starting letter and the exact length.</p>
+          </div>
+          <div class="rule-card">
+            <h2>2 · Chain the letters</h2>
+            <p>Every answer starts with the last letter of the word before it.
+              The seed word is given; the chain is yours to keep alive.</p>
+          </div>
+          <div class="rule-card">
+            <h2>3 · Dodge the ban</h2>
+            <p>Each breath bans one letter. Answers containing it are refused —
+              unless no other word fits, when mercy lifts the ban once.</p>
+          </div>
+          <div class="rule-card">
+            <h2>4 · Score the squeeze</h2>
+            <p>Rare letters, long words, speed and unbroken combos multiply points.
+              Hints reveal a letter; bellows swap a stuck prompt. Both reset your combo.</p>
+          </div>
+        </div>
+
+        <div class="mode-row" role="group" aria-label="Choose a mode">
+          <button class="mode-btn" type="button" data-mode="zen">
+            <strong>Zen</strong><span>No clock. Breathe easy.</span>
+          </button>
+          <button class="mode-btn selected" type="button" data-mode="classic">
+            <strong>Classic</strong><span>150 seconds, +10s per breath.</span>
+          </button>
+          <button class="mode-btn" type="button" data-mode="turbo">
+            <strong>Turbo</strong><span>90 seconds. No dawdling.</span>
+          </button>
+        </div>
+        <button id="start-btn" class="big-btn" type="button">Take a breath — start</button>
+        <p class="keys-note">Keyboard: type + Enter · H hint · B bellows · Esc pause &nbsp;·&nbsp; Mouse: buttons work too</p>
+      </section>
+
+      <!-- Game -->
+      <section id="screen-game" class="screen" hidden>
+        <div class="stats-bar">
+          <div class="stat"><span class="stat-label">Breath</span><strong id="stat-breath">1 / 3</strong></div>
+          <div class="stat"><span class="stat-label">Score</span><strong id="stat-score">0</strong></div>
+          <div class="stat"><span class="stat-label">Combo</span><strong id="stat-combo">×1.0</strong></div>
+          <div class="stat time-stat">
+            <span class="stat-label">Time</span><strong id="stat-time">2:30</strong>
+            <div class="timer-track"><div id="timer-fill"></div></div>
+          </div>
+        </div>
+
+        <div class="ladder-row">
+          <span id="breath-direction" class="direction">Breathing in…</span>
+          <ol id="ladder" class="ladder" aria-label="Length ladder"></ol>
+          <span id="ban-badge" class="ban-badge big">No O</span>
+        </div>
+
+        <div id="chain" class="chain" aria-label="Word chain so far"></div>
+
+        <div class="prompt-card">
+          <div id="bellows" class="bellows" aria-hidden="true"></div>
+          <p id="prompt-meta" class="prompt-meta">Start with T · 4 letters</p>
+          <p id="prompt-clue" class="prompt-clue">…</p>
+          <p id="hint-pattern" class="hint-pattern" aria-live="polite"></p>
+          <form id="answer-form" autocomplete="off">
+            <input id="answer-input" type="text" inputmode="text" autocapitalize="off"
+                   autocomplete="off" spellcheck="false" aria-label="Your answer">
+            <button class="big-btn small" type="submit">Play word</button>
+          </form>
+          <p id="feedback" class="feedback" aria-live="polite"></p>
+          <p id="gain" class="gain"></p>
+        </div>
+
+        <div class="controls-row">
+          <button id="hint-btn" class="chip-btn" type="button">Hint · 3 left (−20)</button>
+          <button id="bellows-btn" class="chip-btn" type="button">Bellows · 3 left (−5s)</button>
+          <button id="pause-btn" class="chip-btn" type="button">Pause</button>
+          <button id="restart-btn" class="chip-btn" type="button">Restart</button>
+        </div>
+        <p class="rules-strip">Chain: start with the last letter &nbsp;·&nbsp; Length breathes 4→7→3
+          &nbsp;·&nbsp; Dodge the banned letter &nbsp;·&nbsp; Mistakes, hints and bellows reset your combo</p>
+      </section>
+
+      <!-- End -->
+      <section id="screen-end" class="screen" hidden>
+        <div class="end-card">
+          <div class="grade-badge" id="end-grade">S</div>
+          <div>
+            <h2 id="end-headline">Full breath!</h2>
+            <p id="end-subline">You finished all three breaths.</p>
+          </div>
+        </div>
+        <div class="end-stats">
+          <div class="stat"><span class="stat-label">Final score</span><strong id="end-score">0</strong></div>
+          <div class="stat"><span class="stat-label">Words played</span><strong id="end-words">0</strong></div>
+          <div class="stat"><span class="stat-label">Best combo</span><strong id="end-combo">0</strong></div>
+          <div class="stat"><span class="stat-label">Best word</span><strong id="end-best">—</strong></div>
+        </div>
+        <p class="recap-label">Your chain</p>
+        <div id="end-chain" class="chain recap"></div>
+        <div class="controls-row centre">
+          <button id="again-btn" class="big-btn small" type="button">Breathe again</button>
+          <button id="modes-btn" class="chip-btn" type="button">Change mode</button>
+        </div>
+      </section>
+    </main>
+
+    <div id="pause-overlay" class="pause-overlay" hidden>
+      <div class="pause-card">
+        <h2>Paused</h2>
+        <p>Hold that breath.</p>
+        <button id="resume-btn" class="big-btn small" type="button">Resume</button>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
